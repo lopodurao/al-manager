@@ -83,6 +83,19 @@ def test_email(db: Session = Depends(get_db), _=Auth):
         raise HTTPException(500, f"Erro: {e}")
 
 
+@router.get("/livvi-doors")
+async def livvi_doors(_=Auth):
+    """List all doors from Livvi site 738."""
+    import httpx as _httpx, base64 as _b64, os as _os
+    cid = _os.getenv("LIVVI_CLIENT_ID",""); csec = _os.getenv("LIVVI_CLIENT_SECRET","")
+    if not cid: raise HTTPException(400, "LIVVI_CLIENT_ID não configurado")
+    creds = _b64.b64encode(f"{cid}:{csec}".encode()).decode()
+    async with _httpx.AsyncClient(timeout=15) as c:
+        tr = await c.post("https://api.athos.vingcard.com/corp/auth/m2m", headers={"Authorization":f"Basic {creds}"}, content=b"")
+        token = tr.json()["access_token"]
+        dr = await c.get("https://api.athos.vingcard.com/corp/site/doors?siteId=738", headers={"Authorization":f"Bearer {token}"})
+        return dr.json()
+
 @router.post("/restore")
 def restore(data: schemas.BackupData, db: Session = Depends(get_db), _=Auth):
     # Wipe and restore — careful!
