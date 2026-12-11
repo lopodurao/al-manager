@@ -91,6 +91,17 @@ def trigger_messages_now(db: Session = Depends(get_db), _=Auth):
                 sent_count += 1
     return {"ok": True, "sent": sent_count}
 
+@router.post("/send-invoice", status_code=200)
+def send_invoice(data: dict = Body(...), _=Auth):
+    """Send a PDF invoice to a guest email. data: {to, subject, body, pdf_base64, filename}"""
+    from ..email_service import _send
+    to = data.get("to",""); subject = data.get("subject","Fatura"); body = data.get("body","")
+    pdf_b64 = data.get("pdf_base64",""); filename = data.get("filename","fatura.pdf")
+    if not to or not pdf_b64: raise HTTPException(400, "to e pdf_base64 são obrigatórios")
+    attachments = [{"content": pdf_b64, "name": filename}]
+    sent = _send(to, subject, f"<p>{body}</p>", attachments=attachments)
+    return {"ok": sent, "to": to}
+
 @router.post("/send-test", status_code=200)
 def send_test(data: dict = Body(...), db: Session = Depends(get_db), _=Auth):
     from ..email_service import _send

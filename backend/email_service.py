@@ -8,7 +8,7 @@ SMTP_FROM_ADDR = os.getenv("SMTP_FROM", os.getenv("SMTP_USER", ""))
 BCC_ADDR       = "diogo.pachecodeamorim2002@gmail.com"
 
 
-def _send(to: str, subject: str, html: str) -> bool:
+def _send(to: str, subject: str, html: str, attachments: list | None = None) -> bool:
     if not to:
         logger.warning("Email não enviado: sem destinatário")
         return False
@@ -28,6 +28,7 @@ def _send(to: str, subject: str, html: str) -> bool:
                 "bcc":         [{"email": BCC_ADDR}],
                 "subject":     subject,
                 "htmlContent": html,
+                **({"attachment": attachments} if attachments else {}),
             },
             timeout=15,
         )
